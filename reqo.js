@@ -11,9 +11,37 @@ class Reqo {
         // this.config = config;
     }
 
-    async get(url, config) {
+    async dispatchRequest({url, config}){
         const finalConfig = this.mergeConfig(config);
-        return fetch(`${this.config.baseURL}${url}`, finalConfig);
+        const abortController = new AbortController();
+        const timeout = finalConfig.timeout || 0
+
+        let timeoutId;
+        if(timeout){
+            timeoutId= setTimeout(() => abortController.abort(), timeout);
+        }
+
+
+        
+        try {
+            const response = await fetch(`${this.config.baseURL}${url}`, {...finalConfig, signal: abortController.signal});
+
+            return response;
+        }
+        finally {
+            if(timeoutId) clearTimeout(timeoutId);
+        }
+
+        
+
+    }
+
+    async get(url, config) {
+        return this.dispatchRequest({ url, config: { ...config, method: 'GET' } });
+    }
+
+    async post(url, data, config){
+        return this.dispatchRequest({ url, config: { ...config, method: 'POST' } });
     }
 
     mergeConfig(config){
